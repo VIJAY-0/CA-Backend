@@ -47,12 +47,18 @@ func (g *GeminiLLM) init() {
 func (g *GeminiLLM) get_config() *genai.GenerateContentConfig {
 	config := &genai.GenerateContentConfig{
 		Tools: g.tools,
+		ToolConfig: &genai.ToolConfig{
+			FunctionCallingConfig: &genai.FunctionCallingConfig{
+				Mode: genai.FunctionCallingConfigModeAny,
+			},
+		},
 	}
+
 	return config
 }
 
 func (g *GeminiLLM) Add_tools(tools types.Tools) {
-	fmt.Printf("adding Tools ")
+	fmt.Printf("GeminiLLM:: Adding Tools \n")
 	g.tools = []*genai.Tool{
 		{
 			FunctionDeclarations: tools.Gemini_tools,
@@ -81,7 +87,7 @@ func (g *GeminiLLM) Prompt(prompt types.ProcessorResponse) LLM_response {
 
 	res, err := g.chat.SendMessage(g.ctx, part)
 	if err != nil {
-		log.Println(" LLM end chat error", err)
+		log.Println("GeminiLLM:: LLM end chat error", err)
 	}
 
 	return LLM_response{GeminiResponse: res}

@@ -1,4 +1,4 @@
-package messagequeue
+package queue
 
 import (
 	types "Architect/src/Types"
@@ -9,10 +9,11 @@ type MessageQueue struct {
 }
 
 func NewMessageQueue() MessageQueue {
-	messageQueue := MessageQueue{
-		channel: make(chan types.Message, 10),
+
+	return MessageQueue{
+		channel: make(chan types.Message, 100),
 	}
-	return messageQueue
+
 }
 
 func (mq *MessageQueue) Push(message types.Message) {

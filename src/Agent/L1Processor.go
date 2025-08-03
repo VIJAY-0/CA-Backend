@@ -2,6 +2,7 @@ package agent
 
 import (
 	llm "Architect/src/Agent/LLM"
+	tools "Architect/src/Agent/Tools"
 	types "Architect/src/Types"
 	"fmt"
 	"log"
@@ -13,130 +14,162 @@ import (
 
 type L1 struct {
 	BaseProcessor
-	task    string
-	workers map[string]*Agent
+	task string
 }
 
 func NewL1Processor() *L1 {
 	return &L1{
-		workers: make(map[string]*Agent),
+		BaseProcessor: NewBase(),
 	}
+}
+
+func (p *L1) get_tools() types.Tools {
+	return types.Tools{Gemini_tools: []*genai.FunctionDeclaration{
+		tools.Add_L1_Agents,
+		tools.Create_file,
+		tools.Messsage_parent_agent,
+		tools.Messsage_worker_agents,
+		tools.Messsage_fellow_agent,
+		tools.Broadcast_to_fellow_agents,
+	}}
 }
 
 func (p *L1) init() {
+
 	var prompt types.ProcessorResponse
-	prompt.Text = p.agent.Task
-	for {
-		// log.Println(p.agent.name, prompt)
-		if prompt.Text == "WAIT" {
-			continue
-		}
-		response := p.agent.LLM.Prompt(prompt)
-		processor_response := p.process(response)
-
-		if processor_response.Text == "EXIT" {
-			fmt.Println("AGENT ", p.agent.Name, " Exiting")
-			break
-		}
-
-		prompt = processor_response
+	var err error
+	prompt.Text, err = p.agent.prompt_manager.Get("L1")
+	if err != nil {
 
 	}
+
+	prompt.Text += "Task : " + p.get_task()
+	response := p.prompt(prompt)
+
+	p.process_llm_response(response)
 }
 
-func (p *L1) process(response llm.LLM_response) types.ProcessorResponse {
+func (p *L1) process_processor_response(response types.ProcessorResponse) {
+	if response.Text == "ERROR" {
+
+	}
+	p.prompt(response)
+}
+
+func (p *L1) process_llm_response(response llm.LLM_response) (string, error) {
 	/// gemini specific code
 	if response.GeminiResponse == nil {
-		return types.ProcessorResponse{Text: "EXIT"}
+		return "EXIT", fmt.Errorf("null response form LLM")
 	}
-
 	parts := response.GeminiResponse.Candidates[0].Content.Parts
 	if len(parts) > 0 && parts[0].Text != "" {
 		fmt.Println("Text:", parts[0].Text)
-		return types.ProcessorResponse{Text: "WAIT"}
+		return "TEXT", nil
 	}
 
 	if len(parts) > 0 && parts[0].FunctionCall != nil {
 		func_call := response.GeminiResponse.Candidates[0].Content.Parts[0].FunctionCall
 		fmt.Println("Function Call:", func_call.Name)
-
-		resp := p.process_func_call(func_call)
-
-		return types.ProcessorResponse{
-			Is_func_call_response: true,
-			Func_name:             func_call.Name,
-			Id:                    func_call.ID,
-			Func_response:         resp,
-		}
+		p.process_func_call(func_call)
+		// return "NULL", false
 	}
-
-	return types.ProcessorResponse{Text: "EXIT"}
-
+	return "EXIT", nil
 }
 
-func (p *L1) process_func_call(fc *genai.FunctionCall) string {
+func (p *L1) process_func_call(fc *genai.FunctionCall) {
 	func_name := fc.Name
-	func_args := fc.Args
-	switch func_name {
-	case "message_parent_agent":
-		return p.handle_message_parent_agent(func_args)
-	case "create_file":
-		return p.handle_create_file(func_args)
-	case "message_fellow_agents":
-		return p.handle_message_fellow_agents(func_args)
-	case "broadcast_to_fellow_agent":
-		return p.handle_broadcast_fellow_agents(func_args)
-	}
 	fmt.Println("Agentic call to : ", func_name)
 
-	return "EXIT"
+	switch func_name {
+	case "message_parent_agent":
+		p.handle_message_parent_agent(fc)
+	case "create_file":
+		p.handle_create_file(fc)
+	case "message_fellow_agents":
+		p.handle_message_fellow_agents(fc)
+	case "broadcast_to_fellow_agent":
+		p.handle_broadcast_fellow_agents(fc)
+	}
+
 }
 
 // / Handlers
-func (p *L1) handle_message_fellow_agents(func_args map[string]any) string {
+func (p *L1) handle_message_fellow_agents(fc *genai.FunctionCall) {
+	func_args := fc.Args
 
 	agent_names := []string{}
 	messages := []string{}
-	for _, agentData := range func_args["agents"].([]interface{}) {
-		if agent, ok := agentData.(map[string]interface{}); ok {
+	for _, agent_data := range func_args["agents"].([]interface{}) {
+		if agent, ok := agent_data.(map[string]interface{}); ok {
 			agent_names = append(agent_names, agent["name"].(string))
 			messages = append(messages, agent["message"].(string))
 		}
 	}
+
 	ret, err := p.message_fellow_agents(agent_names, messages)
-	if err != nil {
-		return "ERROR SENDING MESSAGE"
+	response := types.ProcessorResponse{
+		Is_func_call_response: true,
+		Func_response:         ret,
+		Func_name:             fc.Name,
+		Id:                    fc.ID,
 	}
-	return ret
-	// }
+	if err != nil {
+		response.Text = "ERROR"
+	}
+	p.send_response(response)
+
 }
-func (p *L1) handle_message_parent_agent(func_args map[string]any) string {
+func (p *L1) handle_message_parent_agent(fc *genai.FunctionCall) {
+	func_args := fc.Args
 	message := func_args["message"].(string)
 	ret, err := p.message_parent_agent(message)
-	if err != nil {
-		return "ERROR SENDING MESSAGE"
+	response := types.ProcessorResponse{
+		Is_func_call_response: true,
+		Func_response:         ret,
+		Func_name:             fc.Name,
+		Id:                    fc.ID,
 	}
-	return ret
+	if err != nil {
+		response.Text = "ERROR"
+	}
+	p.send_response(response)
 }
 
-func (p *L1) handle_broadcast_fellow_agents(func_args map[string]any) string {
+func (p *L1) handle_broadcast_fellow_agents(fc *genai.FunctionCall) {
+	func_args := fc.Args
 	message := func_args["message"].(string)
 	ret, err := p.broadcast_fellow_agents(message)
-	if err != nil {
-		return "ERROR SENDING MESSAGE"
+
+	response := types.ProcessorResponse{
+		Is_func_call_response: true,
+		Func_response:         ret,
+		Func_name:             fc.Name,
+		Id:                    fc.ID,
 	}
-	return ret
+	if err != nil {
+		response.Text = "ERROR"
+	}
+	p.send_response(response)
 }
-func (p *L1) handle_create_file(func_args map[string]any) string {
+
+func (p *L1) handle_create_file(fc *genai.FunctionCall) {
+	func_args := fc.Args
 	file_name := func_args["file_name"].(string)
 	file_path := func_args["file_path"].(string)
 	contents := func_args["contents"].(string)
 
 	ret, err := p.create_file(file_path, file_name, contents)
-	if err != nil {
-		return "ERROR SENDING MESSAGE"
+	response := types.ProcessorResponse{
+		Is_func_call_response: true,
+		Func_response:         ret,
+		Func_name:             fc.Name,
+		Id:                    fc.ID,
 	}
-	return ret
+
+	if err != nil {
+		response.Text = "ERROR"
+	}
+	p.send_response(response)
 }
 
 // //// LLM tools
@@ -145,16 +178,17 @@ func (p *L1) add_L1_agents(agent_names []string, tasks []string, others []string
 		fmt.Println("New Agent :", name)
 		fmt.Println("Task :", tasks[i])
 		fmt.Println("Others Guidelines :", others[i])
-		a := NewAgent(1)
-		a.Parent = p.agent
-		a.add_task(tasks[i])
-		p.workers[name] = a
+
+		a := NewAgent(name, 1, tasks[i])
+		a.set_parent(p.agent)
+
+		p.add_worker(name, a)
+		go a.Activate()
 	}
 	return "DONE", nil
 }
 
 func (p *L1) message_fellow_agents(agent_names []string, messages []string) (string, error) {
-
 	return "DONE", nil
 }
 
@@ -163,9 +197,13 @@ func (p *L1) broadcast_fellow_agents(messages string) (string, error) {
 }
 
 func (p *L1) message_parent_agent(messages string) (string, error) {
+	message := types.Message{
+		Sender:  p.get_agent_name(),
+		Reciver: p.get_parent_agent_name(),
+		Message: messages,
+	}
+	p.message_parent(message)
 
-	message := types.Message{Sender: p.agent.Name, Message: messages}
-	p.agent.Parent.message(message)
 	return "DONE", nil
 }
 
