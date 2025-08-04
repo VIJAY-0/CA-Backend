@@ -4,6 +4,7 @@ import (
 	llm "Architect/src/Agent/LLM"
 	tools "Architect/src/Agent/Tools"
 	types "Architect/src/Types"
+	"bufio"
 	"fmt"
 	"log"
 	"os"
@@ -25,6 +26,7 @@ func NewL1Processor() *L1 {
 
 func (p *L1) get_tools() types.Tools {
 	return types.Tools{Gemini_tools: []*genai.FunctionDeclaration{
+		tools.Query_user,
 		tools.Add_L1_Agents,
 		tools.Create_file,
 		tools.Messsage_parent_agent,
@@ -81,6 +83,8 @@ func (p *L1) process_func_call(fc *genai.FunctionCall) {
 	fmt.Println("Agentic call to : ", func_name)
 
 	switch func_name {
+	case "query_user":
+		p.handle_query_user(fc)
 	case "message_parent_agent":
 		p.handle_message_parent_agent(fc)
 	case "create_file":
@@ -94,6 +98,26 @@ func (p *L1) process_func_call(fc *genai.FunctionCall) {
 }
 
 // / Handlers
+
+func (p *L1) handle_query_user(fc *genai.FunctionCall) {
+
+	query, _ := fc.Args["query"].(string)
+
+	ret, err := p.query_user(query)
+	response := types.ProcessorResponse{
+		Is_func_call_response: true,
+		Func_response:         ret,
+		Func_name:             fc.Name,
+		Id:                    fc.ID,
+	}
+
+	if err != nil {
+		response.Text = "ERROR"
+	}
+	p.send_response(response)
+
+}
+
 func (p *L1) handle_message_fellow_agents(fc *genai.FunctionCall) {
 	func_args := fc.Args
 
@@ -173,6 +197,17 @@ func (p *L1) handle_create_file(fc *genai.FunctionCall) {
 }
 
 // //// LLM tools
+
+func (p *L1) query_user(query string) (string, error) {
+	fmt.Println("Query from ", p.agent.Name, ":")
+	reader := bufio.NewReader(os.Stdin)
+	input, err := reader.ReadString('\n')
+	if err != nil {
+		return "", err
+	}
+	return input, nil
+}
+
 func (p *L1) add_L1_agents(agent_names []string, tasks []string, others []string) (string, error) {
 	for i, name := range agent_names {
 		fmt.Println("New Agent :", name)

@@ -2,9 +2,28 @@ package tools
 
 import "google.golang.org/genai"
 
+var Write_to_scratchpad = &genai.FunctionDeclaration{
+	Name:        "write_to_scratchpad",
+	Description: "Write down your thoughts to scratch pad, which you can later review.",
+	Parameters: &genai.Schema{
+		Type: genai.TypeObject,
+		Properties: map[string]*genai.Schema{
+			"notes": {
+				Type:        genai.TypeArray,
+				Description: "List of points that needs to be added in the scratch pad.",
+				Items: &genai.Schema{
+					Type:        genai.TypeString,
+					Description: "A single note or point to add to the scratch pad.",
+				},
+			},
+		},
+		Required: []string{"notes"},
+	},
+}
+
 var Query_user = &genai.FunctionDeclaration{
 	Name:        "query_user",
-	Description: "Ask a query to the user, or take users opinion o jusst take user input.",
+	Description: "Ask a query to the user, or take users opinion or just take user input.",
 	Parameters: &genai.Schema{
 		Type: genai.TypeObject,
 		Properties: map[string]*genai.Schema{
@@ -78,7 +97,7 @@ var Create_file = &genai.FunctionDeclaration{
 
 var Messsage_parent_agent = &genai.FunctionDeclaration{
 	Name:        "message_parent_agent",
-	Description: "send a message , query or any form of communication to your parent agent",
+	Description: "send a message,query or any form of communication to your parent agent",
 	Parameters: &genai.Schema{
 		Type: genai.TypeObject,
 		Properties: map[string]*genai.Schema{

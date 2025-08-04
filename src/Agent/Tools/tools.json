@@ -1,0 +1,212 @@
+[
+  {
+    "name": "write_to_scratchpad",
+    "description": "Write down your thoughts to scratch pad, which you can later review.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "notes": {
+          "type": "array",
+          "description": "List of points that needs to be added in the scratch pad.",
+          "items": {
+            "type": "string",
+            "description": "A single note or point to add to the scratch pad.",
+            "items": {
+          "type": "string",
+          "description": "A single note or point to add to the scratch pad."
+        }
+          }
+        }
+      },
+      "required": [
+        "notes"
+      ]
+    }
+  },
+  {
+    "name": "query_user",
+    "description": "Ask a query to the user, or take users opinion or just take user input.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "description": "Query for the user"
+        }
+      },
+      "required": [
+        "query"
+      ]
+    }
+  },
+  {
+    "name": "add_L1_agents",
+    "description": "Add one or more L1 agents and give them tasks to complete.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "agents": {
+          "type": "array",
+          "description": "A list of agents to create",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Name of the agent to refer it afterwards"
+              },
+              "task": {
+                "type": "string",
+                "description": "Detailed description of the task that this agent is responsible to complete"
+              },
+              "others": {
+                "type": "string",
+                "description": "Other information like contract and rules etc that it needs to adhere"
+              }
+            },
+            "required": [
+              "name",
+              "task",
+              "others"
+            ]
+          }
+        }
+      },
+      "required": [
+        "agents"
+      ]
+    }
+  },
+  {
+    "name": "message_worker_agents",
+    "description": "Send a message, query or any form of communication to your worker agents.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "agents": {
+          "type": "array",
+          "description": "A list of agents to message",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Name of the agent to send the message to"
+              },
+              "message": {
+                "type": "string",
+                "description": "Message contents, it can be a question or information or anything else, etc."
+              },
+              "reply_needed": {
+                "type": "boolean",
+                "description": "If a reply is needed for this message (true/false)."
+              }
+            },
+            "required": [
+              "name",
+              "message",
+              "reply_needed"
+            ]
+          }
+        }
+      },
+      "required": [
+        "agents"
+      ]
+    }
+  },
+  {
+    "name": "create_file",
+    "description": "Create a file with a file name and contents.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "file_path": {
+          "type": "string",
+          "description": "Path to the directory where the file is to be created."
+        },
+        "file_name": {
+          "type": "string",
+          "description": "Name of the file."
+        },
+        "contents": {
+          "type": "string",
+          "description": "The contents of the file as a long string."
+        }
+      },
+      "required": [
+        "file_path",
+        "file_name",
+        "contents"
+      ]
+    }
+  },
+  {
+    "name": "message_parent_agent",
+    "description": "Send a message, query or any form of communication to your parent agent.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "message": {
+          "type": "string",
+          "description": "Message contents, it can be a question or information or anything else, etc."
+        },
+        "reply_needed": {
+          "type": "boolean",
+          "description": "If a reply is needed for this message (true/false)."
+        }
+      },
+      "required": [
+        "message",
+        "reply_needed"
+      ]
+    }
+  },
+  {
+    "name": "message_fellow_agent",
+    "description": "Send a message, query or any form of communication to a fellow agent.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Name of the agent to send the message to"
+        },
+        "message": {
+          "type": "string",
+          "description": "Message contents, it can be a question or information or anything else, etc."
+        },
+        "reply_needed": {
+          "type": "boolean",
+          "description": "If a reply is needed for this message (true/false)."
+        }
+      },
+      "required": [
+        "name",
+        "message",
+        "reply_needed"
+      ]
+    }
+  },
+  {
+    "name": "broadcast_to_fellow_agents",
+    "description": "Broadcast a message, query or any form of communication to your fellow agents.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "message": {
+          "type": "string",
+          "description": "Message contents, it can be a question or information or anything else, etc."
+        },
+        "reply_needed": {
+          "type": "boolean",
+          "description": "If a reply is needed for this message (true/false)."
+        }
+      },
+      "required": [
+        "message",
+        "reply_needed"
+      ]
+    }
+  }
+]
